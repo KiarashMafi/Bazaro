@@ -24,11 +24,14 @@ class UserViewSet(viewsets.ModelViewSet):
     def retrieve(self, request, pk=None):
         user = User.objects.get(id=pk)
         serializer = UserSerializer(user)
+        self.check_object_permissions(request, serializer)
         return Response(serializer.data)
 
     def partial_update(self, request):
         user = User.objects.get(username=request.data["username"])
         serializer = UserSerializer(user, data=request.data)
+        self.check_object_permissions(request, serializer)
+
         if serializer.is_valid():
             serializer.update(user, request.data)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -36,5 +39,6 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request):
         user = User.objects.get(username=request.data["username"])
+        self.check_object_permissions(request, user)
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
