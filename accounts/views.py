@@ -1,12 +1,10 @@
 from django.contrib.auth.models import User
-from django.shortcuts import render
 from rest_framework import viewsets, status
 from rest_framework.response import Response
-
 from .serializer import UserSerializer
 
 
-class RegisterViewSet(viewsets.ModelViewSet):
+class UserViewSet(viewsets.ModelViewSet):
     def create(self, request):
         data = request.data
         serializer = UserSerializer(data=data)

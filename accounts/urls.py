@@ -11,5 +11,5 @@ urlpatterns = [
 ]
 
 router = routers.DefaultRouter()
-router.register(r'auth', views.RegisterViewSet, basename='authenticate')
+router.register(r'auth', views.UserViewSet, basename='authenticate')
 urlpatterns += router.urls
