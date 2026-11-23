@@ -27,9 +27,9 @@ class UserViewSet(viewsets.ModelViewSet):
         self.check_object_permissions(request, user)
         return Response(serializer.data)
 
-    def partial_update(self, request):
-        user = User.objects.get(username=request.data["username"])
-        serializer = UserSerializer(user, data=request.data)
+    def partial_update(self, request, pk):
+        user = User.objects.get(id=pk)
+        serializer = UserSerializer(user, data=request.data, partial=True)
         self.check_object_permissions(request, user)
 
         if serializer.is_valid():
