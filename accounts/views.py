@@ -24,13 +24,13 @@ class UserViewSet(viewsets.ModelViewSet):
     def retrieve(self, request, pk=None):
         user = User.objects.get(id=pk)
         serializer = UserSerializer(user)
-        self.check_object_permissions(request, serializer)
+        self.check_object_permissions(request, user)
         return Response(serializer.data)
 
     def partial_update(self, request):
         user = User.objects.get(username=request.data["username"])
         serializer = UserSerializer(user, data=request.data)
-        self.check_object_permissions(request, serializer)
+        self.check_object_permissions(request, user)
 
         if serializer.is_valid():
             serializer.update(user, request.data)
