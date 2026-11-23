@@ -24,18 +24,17 @@ class UserViewSet(viewsets.ModelViewSet):
     def retrieve(self, request, pk=None):
         user = User.objects.get(id=pk)
         serializer = UserSerializer(user)
+        serializer.is_valid(raise_exception=True)
         self.check_object_permissions(request, user)
         return Response(serializer.data)
 
     def partial_update(self, request, pk):
         user = User.objects.get(id=pk)
         serializer = UserSerializer(user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
         self.check_object_permissions(request, user)
-
-        if serializer.is_valid():
-            serializer.update(user, request.data)
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def destroy(self, request, pk=None):
         user = User.objects.get(id=pk)
