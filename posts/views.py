@@ -12,9 +12,14 @@ class PostsViewSet(viewsets.ModelViewSet):
 
         return [IsAuthenticated(), IsOwner()]
 
+    def list(self, request):
+        user = User.objects.get(id=self.request.user.id)
+        serializer = PostSerializer(user)
+        return Response(serializer.data)
+
     def create(self, request):
         data = request.data
-        serializer = UserSerializer(data=data)
+        serializer = PostSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -22,14 +27,14 @@ class PostsViewSet(viewsets.ModelViewSet):
 
     def retrieve(self, request, pk=None):
         user = User.objects.get(id=pk)
-        serializer = UserSerializer(user)
+        serializer = PostSerializer(user)
         serializer.is_valid(raise_exception=True)
         self.check_object_permissions(request, user)
         return Response(serializer.data)
 
     def partial_update(self, request, pk):
         user = User.objects.get(id=pk)
-        serializer = UserSerializer(user, data=request.data, partial=True)
+        serializer = PostSerializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         self.check_object_permissions(request, user)
         serializer.save()
