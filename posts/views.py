@@ -2,7 +2,7 @@ from django.contrib.auth.models import User
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from .serializer import UserSerializer
+from .serializer import PostSerializer
 from accounts.permissions import IsOwner
 
 class PostsViewSet(viewsets.ModelViewSet):
