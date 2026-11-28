@@ -1,0 +1,17 @@
+name: Bazaro Local
+values:
+  - key: base_url
+    value: 'http://127.0.0.1:8000'
+    enabled: true
+  - key: access_token
+    value: ''
+    enabled: true
+  - key: refresh_token
+    value: ''
+    enabled: true
+  - key: user_id
+    value: '1'
+    enabled: true
+  - key: post_id
+    value: '1'
+    enabled: true

@@ -1,0 +1,4 @@
+$kind: collection
+name: Users
+description: User management endpoints — register, retrieve, update, and delete users.
+order: 2000

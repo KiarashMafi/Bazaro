@@ -1,0 +1,22 @@
+$kind: http-request
+name: Refresh Token
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/user/auth/refresh'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refresh": "{{refresh_token}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const json = pm.response.json();
+      if (json.access) {
+          pm.environment.set("access_token", json.access);
+      }

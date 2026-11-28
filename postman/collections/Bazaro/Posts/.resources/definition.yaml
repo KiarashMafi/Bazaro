@@ -1,0 +1,4 @@
+$kind: collection
+name: Posts
+description: Post management endpoints — list, create, retrieve, update, and delete posts.
+order: 3000

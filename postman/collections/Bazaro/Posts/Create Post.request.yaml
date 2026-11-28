@@ -1,0 +1,35 @@
+$kind: http-request
+name: Create Post
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/posts/manage/'
+body:
+  type: formdata
+  content:
+    - key: title
+      type: text
+      value: 'My First Post'
+    - key: description
+      type: text
+      value: 'This is the post description.'
+    - key: category
+      type: text
+      value: '1'
+    - key: price
+      type: text
+      value: '99.99'
+    - key: image
+      type: file
+      src: ''
+      description: 'Select an image file to upload'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 201 Created", function () {
+          pm.response.to.have.status(201);
+      });
+      const json = pm.response.json();
+      if (json.id) {
+          pm.environment.set("post_id", json.id);
+      }

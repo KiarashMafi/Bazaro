@@ -1,0 +1,4 @@
+$kind: collection
+name: Auth
+description: JWT authentication endpoints — obtain and refresh access tokens.
+order: 1000
