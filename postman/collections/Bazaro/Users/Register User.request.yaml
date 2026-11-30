@@ -16,6 +16,8 @@ body:
       "first_name": "John",
       "last_name": "Doe"
     }
+auth:
+  type: noauth
 scripts:
   - type: afterResponse
     language: text/javascript

@@ -3,6 +3,9 @@ name: Create Post
 order: 2000
 method: POST
 url: '{{base_url}}/api/v1/posts/manage/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
 body:
   type: formdata
   content:
@@ -22,6 +25,8 @@ body:
       type: file
       src: ''
       description: 'Select an image file to upload'
+auth:
+  type: noauth
 scripts:
   - type: afterResponse
     language: text/javascript

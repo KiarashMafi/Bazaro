@@ -3,11 +3,11 @@ name: List Posts
 order: 1000
 method: GET
 url: '{{base_url}}/api/v1/posts/manage/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
 auth:
-  type: bearer
-  credentials:
-    - key: token
-      value: '{{access_token}}'
+  type: noauth
 scripts:
   - type: afterResponse
     language: text/javascript

@@ -3,11 +3,11 @@ name: Update Post
 order: 4000
 method: PUT
 url: '{{base_url}}/api/v1/posts/manage/{{post_id}}/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
 auth:
-  type: bearer
-  credentials:
-    - key: token
-      value: '{{access_token}}'
+  type: noauth
 body:
   type: formdata
   content:

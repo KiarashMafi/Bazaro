@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
@@ -7,11 +8,15 @@ from accounts.permissions import IsOwner
 from .models import Post
 
 class PostsViewSet(viewsets.ModelViewSet):
+
+    queryset = Post.objects.all()
+
     def get_permissions(self):
         if self.action == "create":
             return [AllowAny()]
 
         return [IsAuthenticated(), IsOwner()]
+
 
     def list(self, request):
         posts = Post.objects.filter(owner=self.request.user)
@@ -28,17 +33,21 @@ class PostsViewSet(viewsets.ModelViewSet):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def retrieve(self, request, pk=None):
-        post = Post.objects.get(id=pk)
+        post = get_object_or_404(
+            Post,
+            id=pk,
+            owner=request.user.id
+        )
         serializer = PostSerializer(post)
-        self.check_object_permissions(request, post)
-        serializer.is_valid(raise_exception=True)
         return Response(serializer.data)
 
     def partial_update(self, request, pk):
         post = Post.objects.get(id=pk)
         serializer = PostSerializer(post, data=request.data, partial=True)
+
         self.check_object_permissions(request, post)
         serializer.is_valid(raise_exception=True)
+
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -1,17 +1,15 @@
 $kind: collection
-name: Bazaro
 description: |-
   Full API collection for the Bazaro Django + DRF project.
   Base URL: http://127.0.0.1:8000
   Auth: JWT (SimpleJWT) — obtain tokens via POST /api/v1/user/auth/login
+auth:
+  type: bearer
+  credentials:
+    token: "{{access_token}}"
 variables:
-  - key: base_url
-    value: 'http://127.0.0.1:8000'
-  - key: access_token
-    value: ''
-  - key: refresh_token
-    value: ''
-  - key: user_id
-    value: '1'
-  - key: post_id
-    value: '1'
+  base_url: http://127.0.0.1:8000
+  access_token: ""
+  refresh_token: ""
+  user_id: "1"
+  post_id: "1"

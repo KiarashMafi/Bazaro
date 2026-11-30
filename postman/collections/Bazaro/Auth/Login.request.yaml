@@ -13,14 +13,20 @@ body:
       "username": "your_username",
       "password": "your_password"
     }
+auth:
+  type: noauth
 scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
       const json = pm.response.json();
-      if (json.access) {
-          pm.environment.set("access_token", json.access);
+      const access = json.access || json.access_token || (json.data && json.data.access) || (json.tokens && json.tokens.access);
+      const refresh = json.refresh || json.refresh_token || (json.data && json.data.refresh) || (json.tokens && json.tokens.refresh);
+      if (access) {
+          pm.environment.set("access_token", access);
+          pm.collectionVariables.set("access_token", access);
       }
-      if (json.refresh) {
-          pm.environment.set("refresh_token", json.refresh);
+      if (refresh) {
+          pm.environment.set("refresh_token", refresh);
+          pm.collectionVariables.set("refresh_token", refresh);
       }
