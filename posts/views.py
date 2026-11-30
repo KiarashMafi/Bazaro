@@ -25,7 +25,6 @@ class PostsViewSet(viewsets.ModelViewSet):
 
     def create(self, request):
         data = request.data
-        self.check_object_permissions(request, data)
         serializer = PostSerializer(data=data, context={"request": request})
         if serializer.is_valid():
             serializer.save()
