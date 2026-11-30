@@ -10,13 +10,7 @@ from .models import Post
 class PostsViewSet(viewsets.ModelViewSet):
 
     queryset = Post.objects.all()
-
-    def get_permissions(self):
-        if self.action == "create":
-            return [AllowAny()]
-
-        return [IsAuthenticated(), IsOwner()]
-
+    permission_classes = [IsAuthenticated, IsOwner]
 
     def list(self, request):
         posts = Post.objects.filter(owner=self.request.user)
@@ -41,7 +35,7 @@ class PostsViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def partial_update(self, request, pk):
-        post = Post.objects.get(id=pk)
+        post = get_object_or_404(Post, id=pk)
         serializer = PostSerializer(post, data=request.data, partial=True)
 
         self.check_object_permissions(request, post)
@@ -51,7 +45,7 @@ class PostsViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def destroy(self, request, pk=None):
-        post = Post.objects.get(id=pk)
+        post = get_object_or_404(Post, id=pk)
         self.check_object_permissions(request, post)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
