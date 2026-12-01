@@ -10,5 +10,6 @@ class PostSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["owner"] = self.context["request"].user
+
         return Post.objects.create(**validated_data)
 
