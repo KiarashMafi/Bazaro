@@ -1,6 +1,9 @@
-from django.shortcuts import render
+from rest_framework.response import Response
+
+from .serializer import UserSerializer
 from rest_framework import viewsets, permissions
 from .permissions import IsSuperUser
+from django.contrib.auth.models import User
 
 class AdminPanelViewSet(viewsets.ModelViewSet):
 
@@ -11,7 +14,10 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
         return [permissions.IsAdminUser()]
 
     def list(self, request):
-        pass
+        users = User.objects.all()
+        serializer = UserSerializer(users, many=True)
+        return Response(serializer.data)
+
 
     def create(self, request):
         pass
