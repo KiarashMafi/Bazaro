@@ -17,4 +17,4 @@ class CreateUserSerializer(serializers.ModelSerializer):
         extra_kwargs = {'password': {'write_only': True}}
 
     def create(self, request):
-        pass
+        return User.objects.create_user(**request.data)

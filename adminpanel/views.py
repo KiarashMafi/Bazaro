@@ -1,7 +1,7 @@
 from rest_framework.response import Response
 
 from .serializer import UserSerializer
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
 from .permissions import IsSuperUser
 from django.contrib.auth.models import User
 
@@ -20,7 +20,12 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
 
 
     def create(self, request):
-        pass
+        data = request.data
+        serializer = UserSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def retrieve(self, request, pk):
         pass

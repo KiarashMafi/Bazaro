@@ -1,23 +1,20 @@
 $kind: http-request
-name: Login
 order: 1000
 method: POST
-url: '{{base_url}}/api/v1/user/auth/login'
+url: "{{base_url}}/api/v1/user/auth/login"
 headers:
-  - key: Content-Type
-    value: application/json
+  Content-Type: application/json
 body:
   type: json
   content: |-
     {
-      "username": "your_username",
-      "password": "your_password"
+      "username": "kiarash123",
+      "password": "TOKEN_OBTAIN_SERIALIZER"
     }
 auth:
   type: noauth
 scripts:
   - type: afterResponse
-    language: text/javascript
     code: |-
       const json = pm.response.json();
       const access = json.access || json.access_token || (json.data && json.data.access) || (json.tokens && json.tokens.access);
@@ -30,3 +27,4 @@ scripts:
           pm.environment.set("refresh_token", refresh);
           pm.collectionVariables.set("refresh_token", refresh);
       }
+    language: text/javascript
