@@ -7,3 +7,14 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         exclude = ('password', "is_superuser", "is_staff", "groups", "user_permissions")
         read_only_fields = ("id", "date_joined", "last_login")
+
+
+class CreateUserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+    class Meta:
+        model = User
+        fields = ('username', 'email', 'password')
+        extra_kwargs = {'password': {'write_only': True}}
+
+    def create(self, request):
+        pass

@@ -9,11 +9,6 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ('username', 'email', 'password', "first_name", "last_name")
         read_only_fields = ("is_staff", "is_superuser", "is_active", "date_joined")
 
-    def create(self, validated_data):
-        validated_data["is_active"] = False
-        user = User.objects.create_user(**validated_data)
-        return user
-
     def update(self, instance, validated_data):
         password = validated_data.pop("password")
         if password:
