@@ -3,14 +3,14 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from .serializer import UserSerializer
-from .permissions import IsOwner
+from .permissions import IsSameUser
 
 class UserViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "create":
             return [AllowAny()]
 
-        return [IsAuthenticated(), IsOwner()]
+        return [IsAuthenticated(), IsSameUser()]
 
 
     def create(self, request):
@@ -24,7 +24,6 @@ class UserViewSet(viewsets.ModelViewSet):
     def retrieve(self, request, pk=None):
         user = User.objects.get(id=pk)
         serializer = UserSerializer(user)
-        serializer.is_valid(raise_exception=True)
         self.check_object_permissions(request, user)
         return Response(serializer.data)
 
