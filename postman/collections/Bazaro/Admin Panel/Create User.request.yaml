@@ -1,0 +1,31 @@
+$kind: http-request
+name: Create User
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/adminpanel/manage/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "username": "newuser",
+      "email": "newuser@example.com",
+      "first_name": "New",
+      "last_name": "User",
+      "is_active": true
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      const json = pm.response.json();
+      if (json.id) {
+          pm.collectionVariables.set("user_id", json.id);
+      }

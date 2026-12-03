@@ -1,0 +1,23 @@
+$kind: http-request
+name: Partial Update User
+order: 4000
+method: PATCH
+url: '{{base_url}}/api/v1/adminpanel/manage/{{user_id}}/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "first_name": "Updated"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", function () {
+          pm.response.to.have.status(200);
+      });

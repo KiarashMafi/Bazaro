@@ -4,6 +4,7 @@ from .serializer import UserSerializer
 from rest_framework import viewsets, permissions, status
 from .permissions import IsSuperUser
 from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404
 
 class AdminPanelViewSet(viewsets.ModelViewSet):
 
@@ -14,7 +15,7 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
         return [permissions.IsAdminUser()]
 
     def list(self, request):
-        users = User.objects.all()
+        users = User.objects.filter(is_staff=False)
         serializer = UserSerializer(users, many=True)
         return Response(serializer.data)
 
@@ -27,7 +28,7 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def retrieve(self, request, pk):
-        user = User.objects.get(id=pk)
+        user = get_object_or_404(User, id=pk, is_staff=False)
         serializer = UserSerializer(user)
         return Response(serializer.data)
 
@@ -35,7 +36,7 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
         pass
 
     def partial_update(self, request, pk):
-        user = User.objects.get(id=pk)
+        user = get_object_or_404(User, id=pk, is_staff=False)
         serializer = UserSerializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

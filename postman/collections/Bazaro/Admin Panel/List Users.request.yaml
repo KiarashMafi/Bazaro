@@ -1,0 +1,17 @@
+$kind: http-request
+name: List Users
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/adminpanel/manage/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
