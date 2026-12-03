@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 from posts.models import Post
-from .serializer import UserSerializer, CreateUserSerializer
+from .serializer import UserSerializer, CreateUserSerializer, PostSerializer
 from rest_framework import viewsets, permissions, status
 from .permissions import IsSuperUser
 from django.contrib.auth.models import User
@@ -58,12 +58,12 @@ class PostPanelViewSet(viewsets.ModelViewSet):
 
     def list(self, request):
         posts = Post.objects.all()
-        serializer = UserSerializer(posts, many=True)
+        serializer = PostSerializer(posts, many=True)
         return Response(serializer.data)
 
     def create(self, request):
         data = request.data
-        serializer = CreateUserSerializer(data=data)
+        serializer = PostSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
@@ -71,7 +71,7 @@ class PostPanelViewSet(viewsets.ModelViewSet):
 
     def retrieve(self, request, pk):
         post = get_object_or_404(Post, id=pk)
-        serializer = UserSerializer(post)
+        serializer = PostSerializer(post)
         return Response(serializer.data)
 
     def update(self, request, pk):
@@ -79,12 +79,12 @@ class PostPanelViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, pk):
         post = get_object_or_404(Post, id=pk, is_staff=False)
-        serializer = UserSerializer(post, data=request.data, partial=True)
+        serializer = PostSerializer(post, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def destroy(self, request, pk):
-        post = User.objects.get(id=pk)
+        post = Post.objects.get(id=pk)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
