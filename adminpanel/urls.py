@@ -7,5 +7,5 @@ urlpatterns = [
 ]
 
 router = routers.DefaultRouter()
-router.register(r'manage', views.AdminPanelViewSet, basename='manage')
+router.register(r'manage/users', views.UserPanelViewSet, basename='manage')
 urlpatterns += router.urls
