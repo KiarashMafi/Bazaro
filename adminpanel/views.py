@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 from posts.models import Post
-from .serializer import UserSerializer
+from .serializer import UserSerializer, CreateUserSerializer
 from rest_framework import viewsets, permissions, status
 from .permissions import IsSuperUser
 from django.contrib.auth.models import User
@@ -21,7 +21,7 @@ class UserPanelViewSet(viewsets.ModelViewSet):
 
     def create(self, request):
         data = request.data
-        serializer = UserSerializer(data=data)
+        serializer = CreateUserSerializer(data=data, context={'request': request})
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
@@ -63,7 +63,7 @@ class PostPanelViewSet(viewsets.ModelViewSet):
 
     def create(self, request):
         data = request.data
-        serializer = UserSerializer(data=data)
+        serializer = CreateUserSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)

@@ -16,5 +16,5 @@ class CreateUserSerializer(serializers.ModelSerializer):
         fields = ('username', 'email', 'password')
         extra_kwargs = {'password': {'write_only': True}}
 
-    def create(self, request):
-        return User.objects.create_user(**request.data)
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
