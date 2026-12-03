@@ -18,7 +18,6 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
         serializer = UserSerializer(users, many=True)
         return Response(serializer.data)
 
-
     def create(self, request):
         data = request.data
         serializer = UserSerializer(data=data)
@@ -28,14 +27,22 @@ class AdminPanelViewSet(viewsets.ModelViewSet):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def retrieve(self, request, pk):
-        pass
+        user = User.objects.get(id=pk)
+        serializer = UserSerializer(user)
+        return Response(serializer.data)
 
     def update(self, request, pk):
         pass
 
     def partial_update(self, request, pk):
-        pass
+        user = User.objects.get(id=pk)
+        serializer = UserSerializer(user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def destroy(self, request, pk):
-        pass
+        user = User.objects.get(id=pk)
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
