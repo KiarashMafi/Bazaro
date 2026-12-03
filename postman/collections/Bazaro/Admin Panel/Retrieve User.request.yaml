@@ -2,7 +2,7 @@ $kind: http-request
 name: Retrieve User
 order: 3000
 method: GET
-url: '{{base_url}}/api/v1/adminpanel/manage/{{user_id}}/'
+url: '{{base_url}}/api/v1/adminpanel/manage/users/{{user_id}}/'
 headers:
   - key: Authorization
     value: 'Bearer {{access_token}}'

@@ -78,7 +78,7 @@ class PostPanelViewSet(viewsets.ModelViewSet):
         pass
 
     def partial_update(self, request, pk):
-        post = get_object_or_404(Post, id=pk, is_staff=False)
+        post = get_object_or_404(Post, id=pk)
         serializer = PostSerializer(post, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

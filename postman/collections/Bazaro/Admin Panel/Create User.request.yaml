@@ -2,7 +2,7 @@ $kind: http-request
 name: Create User
 order: 2000
 method: POST
-url: '{{base_url}}/api/v1/adminpanel/manage/'
+url: '{{base_url}}/api/v1/adminpanel/manage/users/'
 headers:
   - key: Authorization
     value: 'Bearer {{access_token}}'
@@ -12,9 +12,7 @@ body:
     {
       "username": "newuser",
       "email": "newuser@example.com",
-      "first_name": "New",
-      "last_name": "User",
-      "is_active": true
+      "password": "StrongPass123!"
     }
 auth:
   type: noauth

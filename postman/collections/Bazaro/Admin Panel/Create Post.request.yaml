@@ -1,0 +1,46 @@
+$kind: http-request
+name: Create Post
+order: 7000
+method: POST
+url: '{{base_url}}/api/v1/adminpanel/manage/posts/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
+body:
+  type: formdata
+  content:
+    - key: title
+      type: text
+      value: 'Admin Post'
+    - key: owner
+      type: text
+      value: '{{user_id}}'
+    - key: description
+      type: text
+      value: 'This is the post description.'
+    - key: category
+      type: text
+      value: '1'
+    - key: price
+      type: text
+      value: '99.99'
+    - key: is_approved
+      type: text
+      value: 'true'
+    - key: image
+      type: file
+      src: ''
+      description: 'Select an image file to upload'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      const json = pm.response.json();
+      if (json.id) {
+          pm.collectionVariables.set("post_id", json.id);
+      }
