@@ -49,3 +49,17 @@ class PostsViewSet(viewsets.ModelViewSet):
         self.check_object_permissions(request, post)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FeedViewSet(viewsets.ModelViewSet):
+    queryset = Post.objects.all()
+
+    def list(self, request):
+        posts = Post.objects.filter(is_approved=True)
+        serializer = PostSerializer(posts, many=True)
+        return Response(serializer.data)
+
+    def retrieve(self, request, pk=None):
+        post = get_object_or_404(Post, id=pk)
+        serializer = PostSerializer(post)
+        return Response(serializer.data)
