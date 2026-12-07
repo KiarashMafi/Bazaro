@@ -2,12 +2,27 @@ from django.contrib.auth.models import User
 from rest_framework import serializers
 from posts.models import Post
 
+
+class PostSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Post
+        fields = "__all__"
+        read_only_fields = ("id", "date_posted")
+
+
 class UserSerializer(serializers.ModelSerializer):
+    posts = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         exclude = ('password', "is_superuser", "is_staff", "groups", "user_permissions")
         read_only_fields = ("id", "date_joined", "last_login")
 
+    def get_posts(self, obj):
+        if self.context.get("pk"):
+            serializer = PostSerializer(obj.posts.all(), many=True)
+            return serializer.data
+        return None
 
 class CreateUserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -20,8 +35,3 @@ class CreateUserSerializer(serializers.ModelSerializer):
         return User.objects.create_user(**validated_data)
 
 
-class PostSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Post
-        fields = "__all__"
-        read_only_fields = ("id", "date_posted")

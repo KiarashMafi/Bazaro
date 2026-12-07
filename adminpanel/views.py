@@ -29,7 +29,7 @@ class UserPanelViewSet(viewsets.ModelViewSet):
 
     def retrieve(self, request, pk):
         user = get_object_or_404(User, id=pk, is_staff=False)
-        serializer = UserSerializer(user)
+        serializer = UserSerializer(user, context={"pk": pk})
         return Response(serializer.data)
 
     def update(self, request, pk):
