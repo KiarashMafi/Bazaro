@@ -32,9 +32,6 @@ class UserPanelViewSet(viewsets.ModelViewSet):
         serializer = UserSerializer(user, context={"pk": pk})
         return Response(serializer.data)
 
-    def update(self, request, pk):
-        pass
-
     def partial_update(self, request, pk):
         user = get_object_or_404(User, id=pk, is_staff=False)
         serializer = UserSerializer(user, data=request.data, partial=True)
@@ -43,7 +40,7 @@ class UserPanelViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def destroy(self, request, pk):
-        user = User.objects.get(id=pk)
+        user = get_object_or_404(User, id=pk)
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -85,6 +82,6 @@ class PostPanelViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def destroy(self, request, pk):
-        post = Post.objects.get(id=pk)
+        post = get_object_or_404(Post, id=pk)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
