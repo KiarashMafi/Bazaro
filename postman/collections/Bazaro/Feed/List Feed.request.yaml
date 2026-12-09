@@ -1,0 +1,25 @@
+$kind: http-request
+name: List Feed
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/posts/feed/'
+headers:
+  - key: Authorization
+    value: 'Bearer {{access_token}}'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Response is an array", function () {
+          pm.expect(pm.response.json()).to.be.an("array");
+      });
+      pm.test("All posts are approved", function () {
+          pm.response.json().forEach(function (p) {
+              if ("is_approved" in p) pm.expect(p.is_approved).to.be.true;
+          });
+      });

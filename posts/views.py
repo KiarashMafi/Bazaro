@@ -53,11 +53,12 @@ class PostsViewSet(viewsets.ModelViewSet):
 
 class FeedViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
+    permission_classes = [AllowAny]
 
     def list(self, request):
         posts = Post.objects.filter(is_approved=True)
         serializer = PostSerializer(posts, many=True)
-        return Response(serializer.data)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def retrieve(self, request, pk=None):
         post = get_object_or_404(Post, id=pk, is_approved=True)
