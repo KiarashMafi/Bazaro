@@ -60,6 +60,6 @@ class FeedViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def retrieve(self, request, pk=None):
-        post = get_object_or_404(Post, id=pk)
+        post = get_object_or_404(Post, id=pk, is_approved=True)
         serializer = PostSerializer(post)
         return Response(serializer.data)
