@@ -1,4 +1,4 @@
-from .models import Post
+from .models import Post, Category
 from rest_framework import serializers
 
 
@@ -13,3 +13,8 @@ class PostSerializer(serializers.ModelSerializer):
 
         return Post.objects.create(**validated_data)
 
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = "__all__"

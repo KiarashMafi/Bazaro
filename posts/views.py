@@ -3,9 +3,12 @@ from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from .serializer import PostSerializer
+from unicodedata import category
+
+from .serializer import PostSerializer, CategorySerializer
 from accounts.permissions import IsOwner
-from .models import Post
+from .models import Post, Category
+
 
 class PostsViewSet(viewsets.ModelViewSet):
 
@@ -64,3 +67,27 @@ class FeedViewSet(viewsets.ModelViewSet):
         post = get_object_or_404(Post, id=pk, is_approved=True)
         serializer = PostSerializer(post)
         return Response(serializer.data)
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    queryset = Category.objects.all()
+    permission_classes = [AllowAny]
+
+    def list(self, request):
+        categories = Category.objects.all()
+        serializer = CategorySerializer(categories, many=True)
+        return Response(serializer.data)
+
+    def create(self, request):
+        data = request.data
+        serializer = CategorySerializer(data=data, context={"request": request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def destroy(self, request, pk=None):
+        category = get_object_or_404(Category, id=pk)
+        category.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
