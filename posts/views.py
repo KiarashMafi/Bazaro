@@ -70,11 +70,13 @@ class FeedViewSet(viewsets.ModelViewSet):
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
 
+
     def get_permissions(self):
         if self.action == 'list':
             permission_classes = [AllowAny]
         else:
             permission_classes = [IsSuperUser]
+        return [permission() for permission in permission_classes]
 
     def list(self, request):
         categories = Category.objects.all()
@@ -87,6 +89,14 @@ class CategoryViewSet(viewsets.ModelViewSet):
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        categories = get_object_or_404(Category, id=pk)
+        serializer = CategorySerializer(categories, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def destroy(self, request, pk=None):
