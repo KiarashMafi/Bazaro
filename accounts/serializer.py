@@ -10,6 +10,7 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ("is_staff", "is_superuser", "is_active", "date_joined")
 
     def create(self, validated_data):
+        validated_data["is_active"] = False
         user = User.objects.create_user(**validated_data)
         return user
 

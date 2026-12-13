@@ -3,7 +3,8 @@ from rest_framework import routers
 from . import views
 
 urlpatterns = [
-
+    path('me/', views.MeView.as_view(), name='admin-me'),
+    path('stats/', views.StatsView.as_view(), name='admin-stats'),
 ]
 
 router = routers.DefaultRouter()
