@@ -1,11 +1,9 @@
-from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from unicodedata import category
-
 from .serializer import PostSerializer, CategorySerializer
+from adminpanel.permissions import IsSuperUser
 from accounts.permissions import IsOwner
 from .models import Post, Category
 
@@ -71,7 +69,12 @@ class FeedViewSet(viewsets.ModelViewSet):
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
-    permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.action == 'list':
+            permission_classes = [AllowAny]
+        else:
+            permission_classes = [IsSuperUser]
 
     def list(self, request):
         categories = Category.objects.all()
