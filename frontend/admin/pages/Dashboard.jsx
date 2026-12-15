@@ -73,6 +73,7 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
     [users],
   );
   const firstName = me.first_name || me.username;
+  const bootLoading = loading && posts.length === 0 && users.length === 0 && categories.length === 0 && !stats;
 
   async function approve(post) {
     setBusyId(post.id);
@@ -87,9 +88,11 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
           <span className="eyebrow">TODAY AT BAZARO</span>
           <h2>Good to see you, {firstName}.</h2>
           <p>
-            {pendingCount
-              ? `You have ${pendingCount} listing${pendingCount === 1 ? '' : 's'} waiting for review.`
-              : 'Everything is reviewed. The marketplace is up to date.'}
+            {bootLoading
+              ? 'Loading the latest marketplace activity…'
+              : pendingCount
+                ? `You have ${pendingCount} listing${pendingCount === 1 ? '' : 's'} waiting for review.`
+                : 'Everything is reviewed. The marketplace is up to date.'}
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => goTo('listings')}>
@@ -207,7 +210,19 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
             </div>
           </header>
 
-          {breakdown.length === 0 ? (
+          {bootLoading ? (
+            <div className="bar-list">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div className="bar-row" key={index}>
+                  <div className="bar-meta">
+                    <Skeleton width="42%" height={12} />
+                    <Skeleton width={24} height={11} />
+                  </div>
+                  <Skeleton width="100%" height={7} radius={999} />
+                </div>
+              ))}
+            </div>
+          ) : breakdown.length === 0 ? (
             <EmptyState
               icon={Tags}
               title="No categories yet"
@@ -246,7 +261,20 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
             </button>
           </header>
 
-          {recentPosts.length === 0 ? (
+          {bootLoading ? (
+            <div className="pending-list">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div className="pending-item" key={index}>
+                  <Skeleton width={40} height={40} radius={9} />
+                  <div style={{ flex: 1 }}>
+                    <Skeleton width="45%" height={12} />
+                    <Skeleton width="28%" height={10} />
+                  </div>
+                  <Skeleton width={72} height={22} radius={999} />
+                </div>
+              ))}
+            </div>
+          ) : recentPosts.length === 0 ? (
             <EmptyState
               icon={Package}
               title="No listings yet"
@@ -299,7 +327,20 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
             </button>
           </header>
 
-          {recentSellers.length === 0 ? (
+          {bootLoading ? (
+            <div className="seller-list">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div className="seller-row" key={index}>
+                  <Skeleton width={38} height={38} radius={999} />
+                  <div style={{ flex: 1 }}>
+                    <Skeleton width="40%" height={12} />
+                    <Skeleton width="55%" height={10} />
+                  </div>
+                  <Skeleton width={60} height={11} />
+                </div>
+              ))}
+            </div>
+          ) : recentSellers.length === 0 ? (
             <EmptyState
               icon={Users}
               title="No sellers yet"
