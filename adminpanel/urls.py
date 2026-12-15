@@ -9,5 +9,5 @@ urlpatterns = [
 
 router = routers.DefaultRouter()
 router.register(r'manage/users', views.UserPanelViewSet, basename='manageusers')
-router.register(r'manage/posts', views.PostPanelViewSet, basename='manageposts3')
+router.register(r'manage/posts', views.PostPanelViewSet, basename='manageposts')
 urlpatterns += router.urls
