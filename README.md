@@ -9,7 +9,7 @@ front ends that share one API:
 
 ## Stack
 
-- **Backend:** Django, Django REST Framework, Simple JWT, django-cors-headers, SQLite
+- **Backend:** Django, Django REST Framework, Simple JWT, SQLite
 - **Frontend:** React + Vite (`frontend/`), one multi-page build for both apps
 
 ## Running locally
@@ -39,8 +39,8 @@ same server:
 - Storefront: `http://localhost:5173/`
 - Admin console: `http://localhost:5173/admin.html`
 
-If port 5173 is busy, Vite picks the next free port. Make sure that origin is listed in
-`CORS_ALLOWED_ORIGINS` in `Bazaro/settings.py` when using a different port.
+The Vite dev server proxies `/api` requests to `http://127.0.0.1:8000`, so both apps talk to
+the Django API from the same origin during development.
 
 ### Production build
 
@@ -81,8 +81,7 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/v1/adminpanel/me/` | Signed-in account and capabilities |
-| `GET` | `/api/v1/adminpanel/stats/` | Dashboard aggregates |
+| `GET` | `/api/v1/user/manage/{id}/` | Signed-in user's own profile |
 | `GET/POST` | `/api/v1/adminpanel/manage/posts/` | List or create listings |
 | `GET/PATCH/DELETE` | `/api/v1/adminpanel/manage/posts/{id}/` | Inspect, moderate, or delete a listing |
 | `GET/POST` | `/api/v1/adminpanel/manage/users/` | List or create seller accounts (create: superuser) |
@@ -90,7 +89,4 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 | `GET/POST` | `/api/v1/posts/cats/` | List or create categories |
 | `GET/PATCH/DELETE` | `/api/v1/posts/cats/{id}/` | Rename or delete a category |
 
-## Media
-
-Uploaded listing images are served from `MEDIA_URL = /media/` with files stored under
-`media/`. In development Django serves them automatically when `DEBUG = True`.
+The dashboard totals and category breakdown are computed in the frontend from these lists.

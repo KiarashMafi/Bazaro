@@ -31,7 +31,7 @@ function StatCard({ icon: Icon, label, value, hint, tone = 'orange', loading }) 
   );
 }
 
-export default function Dashboard({ data, stats, me, loading, onApprove, onOpenListing, goTo }) {
+export default function Dashboard({ data, me, loading, onApprove, onOpenListing, goTo }) {
   const [busyId, setBusyId] = useState(null);
   const posts = data.posts || [];
   const users = data.users || [];
@@ -45,22 +45,20 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
     [posts],
   );
 
-  const approvedCount = stats?.posts?.approved ?? posts.filter((post) => post.is_approved).length;
-  const pendingCount = stats?.posts?.pending ?? pending.length;
-  const totalPosts = stats?.posts?.total ?? posts.length;
-  const sellersCount = stats?.users?.total ?? users.length;
-  const withListings = stats?.users?.with_listings ?? new Set(posts.map((post) => post.owner)).size;
-  const categoryCount = stats?.categories?.total ?? categories.length;
+  const approvedCount = posts.filter((post) => post.is_approved).length;
+  const pendingCount = pending.length;
+  const totalPosts = posts.length;
+  const sellersCount = users.length;
+  const withListings = new Set(posts.map((post) => post.owner)).size;
+  const categoryCount = categories.length;
 
   const breakdown = useMemo(() => {
-    const source = stats?.categories?.breakdown?.length
-      ? stats.categories.breakdown
-      : categories.map((category) => ({
-          ...category,
-          post_count: posts.filter((post) => post.category === category.id).length,
-        }));
+    const source = categories.map((category) => ({
+      ...category,
+      post_count: posts.filter((post) => post.category === category.id).length,
+    }));
     return [...source].sort((a, b) => b.post_count - a.post_count || a.title.localeCompare(b.title));
-  }, [stats, categories, posts]);
+  }, [categories, posts]);
 
   const maxCategory = Math.max(1, ...breakdown.map((row) => row.post_count));
   const emptyCategories = breakdown.filter((row) => !row.post_count).length;
@@ -73,7 +71,7 @@ export default function Dashboard({ data, stats, me, loading, onApprove, onOpenL
     [users],
   );
   const firstName = me.first_name || me.username;
-  const bootLoading = loading && posts.length === 0 && users.length === 0 && categories.length === 0 && !stats;
+  const bootLoading = loading && posts.length === 0 && users.length === 0 && categories.length === 0;
 
   async function approve(post) {
     setBusyId(post.id);

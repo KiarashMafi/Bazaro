@@ -1,10 +1,10 @@
-const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1';
+const API = import.meta.env.VITE_API_URL || '/api/v1';
 
 const API_ORIGIN = (() => {
   try {
     return new URL(API).origin;
   } catch {
-    return 'http://127.0.0.1:8000';
+    return '';
   }
 })();
 
@@ -30,6 +30,10 @@ export function setUnauthorizedHandler(handler) {
 
 export function hasSession() {
   return Boolean(accessToken || refreshToken);
+}
+
+export function getAccessToken() {
+  return accessToken;
 }
 
 export function saveSession(tokens) {

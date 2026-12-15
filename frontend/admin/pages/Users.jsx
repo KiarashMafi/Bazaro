@@ -3,7 +3,6 @@ import {
   Eye,
   LoaderCircle,
   Mail,
-  ShieldCheck,
   Trash2,
   UserCheck,
   UserPlus,
@@ -18,7 +17,6 @@ import {
   Drawer,
   EmptyState,
   Field,
-  InfoBanner,
   Modal,
   Pagination,
   SearchInput,
@@ -39,7 +37,6 @@ const EMPTY_FORM = { username: '', email: '', password: '' };
 export default function Users({
   users,
   posts,
-  me,
   loading,
   onCreateUser,
   onDeleteUser,
@@ -153,21 +150,12 @@ export default function Users({
           <p className="page-sub">Manage seller accounts and see what each person has listed.</p>
         </div>
         <div className="page-head-actions">
-          {me.is_superuser ? (
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
-              <UserPlus size={15} />
-              Add user
-            </button>
-          ) : null}
+          <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <UserPlus size={15} />
+            Add user
+          </button>
         </div>
       </div>
-
-      {!me.is_superuser ? (
-        <InfoBanner icon={ShieldCheck}>
-          You can review accounts and switch them between active and inactive. Creating and
-          deleting users requires a superuser account.
-        </InfoBanner>
-      ) : null}
 
       <div className="mini-stats">
         <div>
@@ -337,16 +325,14 @@ export default function Users({
                           >
                             <Eye size={16} />
                           </button>
-                          {me.is_superuser ? (
-                            <button
-                              type="button"
-                              className="icon-btn danger"
-                              title="Delete seller"
-                              onClick={() => setDeleteTarget(user)}
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          ) : null}
+                          <button
+                            type="button"
+                            className="icon-btn danger"
+                            title="Delete seller"
+                            onClick={() => setDeleteTarget(user)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </td>
                       </tr>
                     );
@@ -387,12 +373,10 @@ export default function Users({
                 )}
                 {selected.is_active ? 'Deactivate' : 'Activate'}
               </button>
-              {me.is_superuser ? (
-                <button type="button" className="btn btn-ghost" onClick={() => setDeleteTarget(selected)}>
-                  <Trash2 size={15} />
-                  Delete user
-                </button>
-              ) : null}
+              <button type="button" className="btn btn-ghost" onClick={() => setDeleteTarget(selected)}>
+                <Trash2 size={15} />
+                Delete user
+              </button>
               <button type="button" className="btn btn-primary" onClick={() => setSelectedId(null)}>
                 Close
               </button>

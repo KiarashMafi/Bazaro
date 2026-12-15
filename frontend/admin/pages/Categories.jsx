@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Pencil,
   Plus,
-  ShieldCheck,
   Tag,
   Tags,
   Trash2,
@@ -12,7 +11,6 @@ import {
   ConfirmDialog,
   EmptyState,
   Field,
-  InfoBanner,
   Modal,
   SearchInput,
   Skeleton,
@@ -21,7 +19,6 @@ import {
 export default function Categories({
   categories,
   posts,
-  me,
   loading,
   onCreateCategory,
   onUpdateCategory,
@@ -111,20 +108,12 @@ export default function Categories({
           <p className="page-sub">Organize listings into categories that are easy to browse.</p>
         </div>
         <div className="page-head-actions">
-          {me.is_superuser ? (
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
-              <Plus size={15} />
-              New category
-            </button>
-          ) : null}
+          <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Plus size={15} />
+            New category
+          </button>
         </div>
       </div>
-
-      {!me.is_superuser ? (
-        <InfoBanner icon={ShieldCheck}>
-          Only superusers can create, rename, or delete categories. You can still review the taxonomy.
-        </InfoBanner>
-      ) : null}
 
       <div className="mini-stats">
         <div>
@@ -177,12 +166,12 @@ export default function Categories({
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setQuery('')}>
                 Clear search
               </button>
-            ) : me.is_superuser ? (
+            ) : (
               <button type="button" className="btn btn-primary btn-sm" onClick={openCreate}>
                 <Plus size={14} />
                 Create the first category
               </button>
-            ) : null}
+            )}
           </EmptyState>
         </div>
       ) : (
@@ -193,26 +182,24 @@ export default function Categories({
                 <span className="category-icon">
                   <Tag size={17} />
                 </span>
-                {me.is_superuser ? (
-                  <div className="category-actions">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      title="Rename category"
-                      onClick={() => openEdit(category)}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn danger"
-                      title="Delete category"
-                      onClick={() => setDeleteTarget(category)}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                ) : null}
+                <div className="category-actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Rename category"
+                    onClick={() => openEdit(category)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    title="Delete category"
+                    onClick={() => setDeleteTarget(category)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
               </div>
               <div>
                 <h3>{category.title}</h3>

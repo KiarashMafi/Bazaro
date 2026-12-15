@@ -13,6 +13,7 @@ import {
 import {
   api,
   clearSession,
+  getAccessToken,
   getErrorMessage,
   hasSession,
   saveSession,
@@ -33,7 +34,42 @@ const NAV = [
   { id: 'categories', label: 'Categories', title: 'Categories', eyebrow: 'CATALOG', icon: Tags },
 ];
 
-const EMPTY_DATA = { posts: [], users: [], categories: [], stats: null };
+const EMPTY_DATA = { posts: [], users: [], categories: [] };
+
+function decodeJwtPayload(token) {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const normalized = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+    const binary = atob(padded);
+    const json = decodeURIComponent(
+      [...binary].map((char) => `%${char.charCodeAt(0).toString(16).padStart(2, '0')}`).join(''),
+    );
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+async function fetchAdminProfile() {
+  const payload = decodeJwtPayload(getAccessToken() || '');
+  const userId = payload?.user_id;
+  if (!userId) throw new Error('Session is invalid. Please sign in again.');
+
+  const [profile] = await Promise.all([
+    api(`/user/manage/${userId}/`),
+    api('/adminpanel/manage/posts/'),
+  ]);
+
+  return {
+    id: userId,
+    username: profile.username,
+    email: profile.email || '',
+    first_name: profile.first_name || '',
+    last_name: profile.last_name || '',
+  };
+}
 
 export default function App() {
   const [checking, setChecking] = useState(() => hasSession());
@@ -72,20 +108,19 @@ export default function App() {
     }
 
     let active = true;
-    api('/adminpanel/me/')
+    fetchAdminProfile()
       .then((profile) => {
         if (!active) return;
-        if (profile.is_staff || profile.is_superuser) {
-          setMe(profile);
-        } else {
-          clearSession();
-          setLoginNotice('This account does not have admin access.');
-        }
+        setMe(profile);
       })
-      .catch(() => {
+      .catch((error) => {
         if (!active) return;
         clearSession();
-        setLoginNotice('Please sign in to continue.');
+        setLoginNotice(
+          error?.status === 403
+            ? 'This account does not have admin access.'
+            : 'Please sign in to continue.',
+        );
       })
       .finally(() => {
         if (active) setChecking(false);
@@ -100,11 +135,10 @@ export default function App() {
     if (!silent) setLoading(true);
     setLoadError('');
     try {
-      const [posts, users, categories, stats] = await Promise.all([
+      const [posts, users, categories] = await Promise.all([
         api('/adminpanel/manage/posts/'),
         api('/adminpanel/manage/users/'),
         api('/posts/cats/'),
-        api('/adminpanel/stats/'),
       ]);
       const sortedPosts = [...(posts || [])].sort(
         (a, b) => new Date(b.date_posted || 0) - new Date(a.date_posted || 0),
@@ -113,7 +147,6 @@ export default function App() {
         posts: sortedPosts,
         users: users || [],
         categories: categories || [],
-        stats: stats || null,
       });
     } catch (error) {
       setLoadError(getErrorMessage(error));
@@ -126,15 +159,6 @@ export default function App() {
     if (me) loadData();
   }, [me, loadData]);
 
-  const refreshStats = useCallback(async () => {
-    try {
-      const stats = await api('/adminpanel/stats/');
-      setData((current) => ({ ...current, stats }));
-    } catch {
-      // The lists on screen are still valid; a stale aggregate is not worth an error toast.
-    }
-  }, []);
-
   const handleLogin = useCallback(async (username, password) => {
     const tokens = await api('/user/auth/login', {
       method: 'POST',
@@ -145,15 +169,15 @@ export default function App() {
     saveSession(tokens);
 
     try {
-      const profile = await api('/adminpanel/me/');
-      if (!profile.is_staff && !profile.is_superuser) {
-        throw new Error('This account does not have admin access.');
-      }
+      const profile = await fetchAdminProfile();
       setMe(profile);
       setLoginNotice('');
       setPage('overview');
     } catch (error) {
       clearSession();
+      if (error?.status === 403) {
+        throw new Error('This account does not have admin access.');
+      }
       throw error;
     }
   }, []);
@@ -182,7 +206,6 @@ export default function App() {
             item.id === post.id ? { ...item, ...updated } : item,
           ),
         }));
-        refreshStats();
         notify(next ? 'Listing approved and published.' : 'Listing moved back to pending.');
         return true;
       } catch (error) {
@@ -190,7 +213,7 @@ export default function App() {
         return false;
       }
     },
-    [notify, refreshStats],
+    [notify],
   );
 
   const deletePost = useCallback(
@@ -201,7 +224,6 @@ export default function App() {
           ...current,
           posts: current.posts.filter((item) => item.id !== post.id),
         }));
-        refreshStats();
         notify('Listing deleted.');
         return true;
       } catch (error) {
@@ -209,7 +231,7 @@ export default function App() {
         return false;
       }
     },
-    [notify, refreshStats],
+    [notify],
   );
 
   const createUser = useCallback(
@@ -260,7 +282,6 @@ export default function App() {
             item.id === user.id ? { ...item, ...updated } : item,
           ),
         }));
-        refreshStats();
         notify(
           isActive
             ? `@${user.username} can sign in again.`
@@ -272,7 +293,7 @@ export default function App() {
         return false;
       }
     },
-    [notify, refreshStats],
+    [notify],
   );
 
   const createCategory = useCallback(
@@ -287,7 +308,6 @@ export default function App() {
           ...current,
           categories: [...current.categories, created],
         }));
-        refreshStats();
         notify(`Category “${created.title}” created.`);
         return true;
       } catch (error) {
@@ -295,7 +315,7 @@ export default function App() {
         return false;
       }
     },
-    [notify, refreshStats],
+    [notify],
   );
 
   const updateCategory = useCallback(
@@ -312,7 +332,6 @@ export default function App() {
             item.id === category.id ? { ...item, ...updated } : item,
           ),
         }));
-        refreshStats();
         notify('Category updated.');
         return true;
       } catch (error) {
@@ -320,7 +339,7 @@ export default function App() {
         return false;
       }
     },
-    [notify, refreshStats],
+    [notify],
   );
 
   const deleteCategory = useCallback(
@@ -468,7 +487,7 @@ export default function App() {
               <Avatar name={displayName(me)} size="sm" />
               <div>
                 <b>{displayName(me)}</b>
-                <span>{me.is_superuser ? 'Superuser' : 'Staff'}</span>
+                <span>Admin</span>
               </div>
             </div>
           </div>
@@ -484,7 +503,6 @@ export default function App() {
           {page === 'overview' ? (
             <Dashboard
               data={data}
-              stats={data.stats}
               me={me}
               loading={loading}
               onApprove={setPostApproval}
@@ -511,7 +529,6 @@ export default function App() {
             <Users
               users={data.users}
               posts={data.posts}
-              me={me}
               loading={loading}
               onCreateUser={createUser}
               onDeleteUser={deleteUser}
@@ -524,7 +541,6 @@ export default function App() {
             <Categories
               categories={data.categories}
               posts={data.posts}
-              me={me}
               loading={loading}
               onCreateCategory={createCategory}
               onUpdateCategory={updateCategory}
