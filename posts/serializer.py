@@ -6,7 +6,7 @@ class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = Post
         read_only_fields = ("id","date_posted", "owner", "is_approved")
-        exclude = ("id", "owner")
+        exclude = (["owner"])
 
     def create(self, validated_data):
         validated_data["owner"] = self.context["request"].user
