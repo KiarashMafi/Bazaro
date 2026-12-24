@@ -3,7 +3,7 @@ from rest_framework import routers
 from . import views
 
 urlpatterns = [
-
+    path('summary/', views.AdminSummaryView.as_view(), name='admin-summary'),
 ]
 
 router = routers.DefaultRouter()

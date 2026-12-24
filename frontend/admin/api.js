@@ -115,6 +115,40 @@ export async function api(path, options = {}, retry = true) {
   return response.json();
 }
 
+/** Normalize paginated and legacy plain-array list responses. */
+export function normalizePage(data) {
+  const items = Array.isArray(data) ? data : data?.results || [];
+  return {
+    items,
+    count: Array.isArray(data) ? items.length : data?.count ?? items.length,
+    next: Array.isArray(data) ? null : data?.next || null,
+    previous: Array.isArray(data) ? null : data?.previous || null,
+  };
+}
+
+/** Convert an absolute `next` URL from DRF into a path usable by api(). */
+export function apiNextPath(url) {
+  if (!url) return null;
+  try {
+    const target = new URL(url, window.location.origin);
+    const base = new URL(API, window.location.origin).pathname.replace(/\/$/, '');
+    const path = base && target.pathname.startsWith(base)
+      ? target.pathname.slice(base.length)
+      : target.pathname;
+    return `${path}${target.search}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPage(path, pageSize = 20) {
+  const separator = path.includes('?') ? '&' : '?';
+  const data = await api(
+    pageSize ? `${path}${separator}page_size=${pageSize}` : path,
+  );
+  return normalizePage(data);
+}
+
 export function mediaUrl(path) {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;

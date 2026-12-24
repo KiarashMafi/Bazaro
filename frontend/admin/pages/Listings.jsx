@@ -40,6 +40,10 @@ export default function Listings({
   onDeletePost,
   focusPostId,
   onFocusConsumed,
+  total,
+  hasMore,
+  onLoadMore,
+  loadingMore,
   notify,
 }) {
   const [query, setQuery] = useState('');
@@ -352,6 +356,18 @@ export default function Listings({
               pageSize={PAGE_SIZE}
               onChange={setPage}
             />
+            {hasMore ? (
+              <button
+                type="button"
+                className="panel-link"
+                onClick={onLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore
+                  ? 'Loading more listings…'
+                  : `Load more listings (${Math.max((total || posts.length) - posts.length, 0)} remaining)`}
+              </button>
+            ) : null}
           </>
         )}
       </div>

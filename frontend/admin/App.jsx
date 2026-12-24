@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import {
   api,
+  apiNextPath,
   clearSession,
   getAccessToken,
+  fetchPage,
   getErrorMessage,
   hasSession,
   saveSession,
@@ -34,7 +36,14 @@ const NAV = [
   { id: 'categories', label: 'Categories', title: 'Categories', eyebrow: 'CATALOG', icon: Tags },
 ];
 
-const EMPTY_DATA = { posts: [], users: [], categories: [] };
+const EMPTY_DATA = {
+  posts: [],
+  users: [],
+  categories: [],
+  pending: [],
+  summary: null,
+  pagination: { posts: null, users: null },
+};
 
 function decodeJwtPayload(token) {
   try {
@@ -59,7 +68,7 @@ async function fetchAdminProfile() {
 
   const [profile] = await Promise.all([
     api(`/user/manage/${userId}/`),
-    api('/adminpanel/manage/posts/'),
+    api('/adminpanel/summary/'),
   ]);
 
   return {
@@ -79,6 +88,7 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState(null);
   const [focusPostId, setFocusPostId] = useState(null);
@@ -135,18 +145,27 @@ export default function App() {
     if (!silent) setLoading(true);
     setLoadError('');
     try {
-      const [posts, users, categories] = await Promise.all([
-        api('/adminpanel/manage/posts/'),
-        api('/adminpanel/manage/users/'),
-        api('/posts/cats/'),
-      ]);
-      const sortedPosts = [...(posts || [])].sort(
+      const [postsPage, usersPage, pendingPage, categories, summary] =
+        await Promise.all([
+          fetchPage('/adminpanel/manage/posts/'),
+          fetchPage('/adminpanel/manage/users/'),
+          fetchPage('/adminpanel/manage/posts/?is_approved=false', 5),
+          api('/posts/cats/'),
+          api('/adminpanel/summary/'),
+        ]);
+      const sortedPosts = [...postsPage.items].sort(
         (a, b) => new Date(b.date_posted || 0) - new Date(a.date_posted || 0),
       );
       setData({
         posts: sortedPosts,
-        users: users || [],
-        categories: categories || [],
+        users: usersPage.items,
+        pending: pendingPage.items,
+        categories: Array.isArray(categories) ? categories : categories?.results || [],
+        summary,
+        pagination: {
+          posts: { count: postsPage.count, next: postsPage.next },
+          users: { count: usersPage.count, next: usersPage.next },
+        },
       });
     } catch (error) {
       setLoadError(getErrorMessage(error));
@@ -154,6 +173,45 @@ export default function App() {
       if (!silent) setLoading(false);
     }
   }, []);
+
+  const loadMore = useCallback(
+    async (kind) => {
+      const next = apiNextPath(data.pagination?.[kind]?.next);
+      if (!next) return;
+      setLoadingMore(true);
+      try {
+        const page = await fetchPage(next, 0);
+        setData((current) => {
+          const existing = current[kind];
+          const seen = new Set(existing.map((item) => item.id));
+          const merged = [
+            ...existing,
+            ...page.items.filter((item) => !seen.has(item.id)),
+          ];
+          const sorted =
+            kind === 'posts'
+              ? merged.sort(
+                  (a, b) =>
+                    new Date(b.date_posted || 0) - new Date(a.date_posted || 0),
+                )
+              : merged;
+          return {
+            ...current,
+            [kind]: sorted,
+            pagination: {
+              ...current.pagination,
+              [kind]: { count: page.count, next: page.next },
+            },
+          };
+        });
+      } catch (error) {
+        notify(getErrorMessage(error), 'error');
+      } finally {
+        setLoadingMore(false);
+      }
+    },
+    [data.pagination, notify],
+  );
 
   useEffect(() => {
     if (me) loadData();
@@ -374,7 +432,9 @@ export default function App() {
 
   const consumeFocus = useCallback(() => setFocusPostId(null), []);
 
-  const pendingCount = data.posts.filter((post) => !post.is_approved).length;
+  const pendingCount =
+    data.summary?.posts?.pending ??
+    data.posts.filter((post) => !post.is_approved).length;
   const activeNav = useMemo(() => NAV.find((item) => item.id === page) || NAV[0], [page]);
   const today = useMemo(
     () =>
@@ -521,6 +581,10 @@ export default function App() {
               onDeletePost={deletePost}
               focusPostId={focusPostId}
               onFocusConsumed={consumeFocus}
+              total={data.pagination?.posts?.count}
+              hasMore={Boolean(data.pagination?.posts?.next)}
+              onLoadMore={() => loadMore('posts')}
+              loadingMore={loadingMore}
               notify={notify}
             />
           ) : null}
@@ -534,6 +598,10 @@ export default function App() {
               onDeleteUser={deleteUser}
               onSetUserActive={setUserActive}
               onOpenListing={openListing}
+              total={data.pagination?.users?.count}
+              hasMore={Boolean(data.pagination?.users?.next)}
+              onLoadMore={() => loadMore('users')}
+              loadingMore={loadingMore}
             />
           ) : null}
 
