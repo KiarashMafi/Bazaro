@@ -1,12 +1,19 @@
-from io import BytesIO
+import os
+from io import BytesIO, StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import override_settings
 from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import Category, Post
+from .uploads import MAX_IMAGE_BYTES
 
 
 POSTS_URL = "/api/v1/posts/manage/"
@@ -122,3 +129,121 @@ class PostApiTests(APITestCase):
         delete_response = self.client.delete(f"{CATEGORIES_URL}{new_category.pk}/")
         self.assertEqual(delete_response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Category.objects.filter(pk=new_category.pk).exists())
+
+
+def png_bytes():
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2)).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+class MediaCleanupTests(APITestCase):
+    def setUp(self):
+        self.temp_dir = TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.media_override = override_settings(MEDIA_ROOT=self.temp_dir.name)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+
+        self.owner = User.objects.create_user(username="seller", password="pw")
+        self.category = Category.objects.create(title="Books")
+
+    def create_image_post(self, name="listing.png", **kwargs):
+        post = Post.objects.create(
+            title=kwargs.pop("title", "A book"),
+            owner=kwargs.pop("owner", self.owner),
+            image="",
+            description="A good book",
+            category=kwargs.pop("category", self.category),
+            price="12.50",
+            **kwargs,
+        )
+        post.image.save(name, ContentFile(png_bytes()), save=True)
+        return post
+
+    def test_deleting_post_deletes_its_image_file(self):
+        post = self.create_image_post()
+        image_path = Path(post.image.path)
+        self.assertTrue(image_path.exists())
+
+        self.client.force_authenticate(self.owner)
+        response = self.client.delete(f"{POSTS_URL}{post.pk}/")
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(image_path.exists())
+
+    def test_deleting_user_or_category_cascades_to_image_files(self):
+        user_post = self.create_image_post(name="user-listing.png")
+        user_image_path = Path(user_post.image.path)
+        self.owner.delete()
+        self.assertFalse(user_image_path.exists())
+
+        other_owner = User.objects.create_user(username="seller-2", password="pw")
+        category = Category.objects.create(title="Games")
+        category_post = self.create_image_post(
+            name="category-listing.png", owner=other_owner, category=category
+        )
+        category_image_path = Path(category_post.image.path)
+        category.delete()
+        self.assertFalse(category_image_path.exists())
+
+    def test_replacing_image_deletes_old_file(self):
+        post = self.create_image_post(name="old.png")
+        old_path = Path(post.image.path)
+        post.image.save("new.png", ContentFile(png_bytes()), save=True)
+        self.assertFalse(old_path.exists())
+        self.assertTrue(Path(post.image.path).exists())
+
+    def test_cleanup_orphan_media_command(self):
+        post = self.create_image_post(name="live.png")
+        live_path = Path(post.image.path)
+        upload_dir = live_path.parent
+        orphan_path = upload_dir / "orphan.png"
+        orphan_path.write_bytes(png_bytes())
+
+        call_command("cleanup_orphan_media", dry_run=True, stdout=StringIO())
+        self.assertTrue(orphan_path.exists())
+
+        call_command("cleanup_orphan_media", stdout=StringIO())
+        self.assertFalse(orphan_path.exists())
+        self.assertTrue(live_path.exists())
+
+
+class ImageUploadLimitTests(APITestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="seller", password="pw")
+        self.category = Category.objects.create(title="Books")
+        self.client.force_authenticate(self.owner)
+
+    def payload(self, image):
+        return {
+            "title": "An item",
+            "image": image,
+            "description": "Details",
+            "category": self.category.pk,
+            "price": "10.00",
+        }
+
+    def test_invalid_image_is_rejected(self):
+        invalid = SimpleUploadedFile("not-an-image.png", b"not really a png", "image/png")
+        response = self.client.post(
+            POSTS_URL, self.payload(invalid), format="multipart"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("image", response.data)
+
+    def test_oversized_image_is_rejected(self):
+        buffer = BytesIO()
+        # Random noise does not compress, producing a valid PNG > 5 MB.
+        pixels = os.urandom(1400 * 1400 * 3)
+        Image.frombytes("RGB", (1400, 1400), pixels).save(buffer, format="PNG")
+        data = buffer.getvalue()
+        self.assertGreater(len(data), MAX_IMAGE_BYTES)
+        huge = SimpleUploadedFile("huge.png", data, "image/png")
+
+        response = self.client.post(
+            POSTS_URL, self.payload(huge), format="multipart"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("image", response.data)
+        self.assertIn("too large", str(response.data["image"]).lower())

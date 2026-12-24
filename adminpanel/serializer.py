@@ -1,9 +1,13 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 from posts.models import Post
+from posts.uploads import validate_listing_image
 
 
 class PostSerializer(serializers.ModelSerializer):
+    def validate_image(self, image):
+        return validate_listing_image(image)
+
     class Meta:
         model = Post
         fields = "__all__"
