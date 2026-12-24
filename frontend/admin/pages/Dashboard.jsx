@@ -36,21 +36,21 @@ export default function Dashboard({ data, me, loading, onApprove, onOpenListing,
   const posts = data.posts || [];
   const users = data.users || [];
   const categories = data.categories || [];
+  const summary = data.summary;
 
   const pending = useMemo(
     () =>
-      posts
-        .filter((post) => !post.is_approved)
+      (data.pending || posts.filter((post) => !post.is_approved))
         .sort((a, b) => new Date(b.date_posted || 0) - new Date(a.date_posted || 0)),
-    [posts],
+    [data.pending, posts],
   );
 
-  const approvedCount = posts.filter((post) => post.is_approved).length;
-  const pendingCount = pending.length;
-  const totalPosts = posts.length;
-  const sellersCount = users.length;
-  const withListings = new Set(posts.map((post) => post.owner)).size;
-  const categoryCount = categories.length;
+  const approvedCount = summary?.posts?.approved ?? posts.filter((post) => post.is_approved).length;
+  const pendingCount = summary?.posts?.pending ?? pending.length;
+  const totalPosts = summary?.posts?.total ?? posts.length;
+  const sellersCount = summary?.users?.total ?? users.length;
+  const withListings = summary?.users?.with_listings ?? new Set(posts.map((post) => post.owner)).size;
+  const categoryCount = summary?.categories ?? categories.length;
 
   const breakdown = useMemo(() => {
     const source = categories.map((category) => ({
@@ -193,9 +193,9 @@ export default function Dashboard({ data, me, loading, onApprove, onOpenListing,
             </div>
           )}
 
-          {pending.length > 5 ? (
+          {pendingCount > 5 ? (
             <button type="button" className="panel-link" onClick={() => goTo('listings')}>
-              View all {pending.length} pending <ArrowRight size={14} />
+              View all {pendingCount} pending <ArrowRight size={14} />
             </button>
           ) : null}
         </div>

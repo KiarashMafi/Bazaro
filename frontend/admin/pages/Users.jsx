@@ -42,6 +42,10 @@ export default function Users({
   onDeleteUser,
   onSetUserActive,
   onOpenListing,
+  total,
+  hasMore,
+  onLoadMore,
+  loadingMore,
 }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -159,7 +163,7 @@ export default function Users({
 
       <div className="mini-stats">
         <div>
-          <b>{users.length}</b>
+          <b>{total ?? users.length}</b>
           <span>Total sellers</span>
         </div>
         <div>
@@ -181,7 +185,7 @@ export default function Users({
 
         <div className="segmented" role="group" aria-label="Filter by account status">
           {[
-            { id: 'all', label: 'All', count: users.length },
+            { id: 'all', label: 'All', count: total ?? users.length },
             { id: 'active', label: 'Active', count: activeCount },
             { id: 'inactive', label: 'Inactive', count: inactiveCount },
           ].map((item) => (
@@ -347,6 +351,18 @@ export default function Users({
               pageSize={PAGE_SIZE}
               onChange={setPage}
             />
+            {hasMore ? (
+              <button
+                type="button"
+                className="panel-link"
+                onClick={onLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore
+                  ? 'Loading more sellers…'
+                  : `Load more sellers (${Math.max((total || users.length) - users.length, 0)} remaining)`}
+              </button>
+            ) : null}
           </>
         )}
       </div>

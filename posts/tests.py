@@ -63,7 +63,10 @@ class PostApiTests(APITestCase):
         )
 
         self.assertEqual(listing_response.status_code, status.HTTP_200_OK)
-        self.assertEqual(listing_response.data, [])
+        self.assertEqual(listing_response.data["count"], 0)
+        self.assertEqual(listing_response.data["results"], [])
+        self.assertIsNone(listing_response.data["next"])
+        self.assertIsNone(listing_response.data["previous"])
         self.assertEqual(update_response.status_code, status.HTTP_403_FORBIDDEN)
         self.post.refresh_from_db()
         self.assertEqual(self.post.title, "A book")
@@ -84,8 +87,10 @@ class PostApiTests(APITestCase):
         approved_response = self.client.get(f"{FEED_URL}{approved_post.pk}/")
 
         self.assertEqual(listing_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(listing_response.data["count"], 1)
         self.assertEqual(
-            [item["title"] for item in listing_response.data], [approved_post.title]
+            [item["title"] for item in listing_response.data["results"]],
+            [approved_post.title],
         )
         self.assertEqual(pending_response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(approved_response.status_code, status.HTTP_200_OK)
@@ -99,6 +104,7 @@ class PostApiTests(APITestCase):
         )
 
         self.assertEqual(listing_response.status_code, status.HTTP_200_OK)
+        self.assertIsInstance(listing_response.data, list)
         self.assertEqual(denied_response.status_code, status.HTTP_403_FORBIDDEN)
 
         superuser = User.objects.create_superuser(
@@ -122,3 +128,84 @@ class PostApiTests(APITestCase):
         delete_response = self.client.delete(f"{CATEGORIES_URL}{new_category.pk}/")
         self.assertEqual(delete_response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Category.objects.filter(pk=new_category.pk).exists())
+
+    def test_feed_listing_is_paginated_with_client_page_size(self):
+        Post.objects.bulk_create(
+            [
+                Post(
+                    title=f"Approved item {index}",
+                    owner=self.owner,
+                    image="",
+                    description="Visible listing",
+                    category=self.category,
+                    price="10.00",
+                    is_approved=True,
+                )
+                for index in range(5)
+            ]
+        )
+
+        first = self.client.get(FEED_URL, {"page_size": 2})
+        second = self.client.get(FEED_URL, {"page": 2, "page_size": 2})
+
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(first.data["count"], 5)
+        self.assertEqual(len(first.data["results"]), 2)
+        self.assertIsNone(first.data["previous"])
+        self.assertIn("page=2", first.data["next"])
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(second.data["results"]), 2)
+        self.assertIn("page_size=2", second.data["previous"])
+        self.assertIn("page=3", second.data["next"])
+
+    def test_page_size_is_capped_at_max_page_size(self):
+        Post.objects.bulk_create(
+            [
+                Post(
+                    title=f"Bulk item {index}",
+                    owner=self.owner,
+                    image="",
+                    description="Visible listing",
+                    category=self.category,
+                    price="10.00",
+                    is_approved=True,
+                )
+                for index in range(101)
+            ]
+        )
+
+        response = self.client.get(FEED_URL, {"page_size": 500})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 101)
+        self.assertEqual(len(response.data["results"]), 100)
+        self.assertIn("page=2", response.data["next"])
+        second = self.client.get(FEED_URL, {"page": 2, "page_size": 500})
+        self.assertEqual(len(second.data["results"]), 1)
+
+    def test_owner_listing_uses_default_page_size(self):
+        Post.objects.bulk_create(
+            [
+                Post(
+                    title=f"Mine {index}",
+                    owner=self.owner,
+                    image="",
+                    description="Own listing",
+                    category=self.category,
+                    price="10.00",
+                )
+                for index in range(12)
+            ]
+        )
+        self.client.force_authenticate(self.owner)
+
+        first = self.client.get(POSTS_URL)
+        second = self.client.get(POSTS_URL, {"page": 2})
+
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(first.data["count"], 13)
+        self.assertEqual(len(first.data["results"]), 10)
+        self.assertIsNotNone(first.data["next"])
+        self.assertEqual(len(second.data["results"]), 3)
+        self.assertIsNone(second.data["next"])
+        self.assertTrue(all(row["title"] != self.post.title for row in first.data["results"]))

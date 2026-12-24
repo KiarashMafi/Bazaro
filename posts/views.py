@@ -14,7 +14,13 @@ class PostsViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsOwner]
 
     def list(self, request):
-        posts = Post.objects.filter(owner=self.request.user)
+        posts = Post.objects.filter(owner=self.request.user).order_by(
+            '-date_posted', '-id'
+        )
+        page = self.paginate_queryset(posts)
+        if page is not None:
+            serializer = PostSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
         serializer = PostSerializer(posts, many=True)
         return Response(serializer.data)
 
@@ -57,7 +63,11 @@ class FeedViewSet(viewsets.ModelViewSet):
     permission_classes = [AllowAny]
 
     def list(self, request):
-        posts = Post.objects.filter(is_approved=True)
+        posts = Post.objects.filter(is_approved=True).order_by('-date_posted', '-id')
+        page = self.paginate_queryset(posts)
+        if page is not None:
+            serializer = PostSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
         serializer = PostSerializer(posts, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -69,7 +79,8 @@ class FeedViewSet(viewsets.ModelViewSet):
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
-
+    # The category catalog is intentionally small and unpaginated.
+    pagination_class = None
 
     def get_permissions(self):
         if self.action == 'list':
@@ -79,7 +90,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
         return [permission() for permission in permission_classes]
 
     def list(self, request):
-        categories = Category.objects.all()
+        categories = Category.objects.all().order_by('title', 'id')
         serializer = CategorySerializer(categories, many=True)
         return Response(serializer.data)
 

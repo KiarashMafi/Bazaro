@@ -56,7 +56,8 @@ class AdminPanelApiTests(APITestCase):
         )
 
         self.assertEqual(posts_response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(posts_response.data), 1)
+        self.assertEqual(posts_response.data["count"], 1)
+        self.assertEqual(len(posts_response.data["results"]), 1)
         self.assertEqual(approval_response.status_code, status.HTTP_200_OK)
         self.assertTrue(approval_response.data["is_approved"])
         self.assertEqual(activation_response.status_code, status.HTTP_200_OK)
@@ -106,3 +107,68 @@ class AdminPanelApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Post.objects.filter(pk=self.post.pk).exists())
+
+    def test_admin_lists_are_paginated_and_filterable(self):
+        Post.objects.bulk_create(
+            [
+                Post(
+                    title=f"Extra listing {index}",
+                    owner=self.seller,
+                    image="",
+                    description="Pending",
+                    category=self.post.category,
+                    price="10.00",
+                    is_approved=index % 2 == 0,
+                )
+                for index in range(12)
+            ]
+        )
+        User.objects.bulk_create(
+            [
+                User(username=f"extra-user-{index}", is_active=index % 2 == 0)
+                for index in range(12)
+            ]
+        )
+        self.client.force_authenticate(self.staff)
+
+        posts_page = self.client.get(ADMIN_POSTS_URL)
+        approved_page = self.client.get(ADMIN_POSTS_URL, {"is_approved": "true"})
+        users_page = self.client.get(ADMIN_USERS_URL)
+        inactive_page = self.client.get(ADMIN_USERS_URL, {"is_active": "false"})
+
+        self.assertEqual(posts_page.status_code, status.HTTP_200_OK)
+        self.assertEqual(posts_page.data["count"], 13)
+        self.assertEqual(len(posts_page.data["results"]), 10)
+        self.assertIsNotNone(posts_page.data["next"])
+        self.assertEqual(approved_page.data["count"], 6)
+        self.assertTrue(all(row["is_approved"] for row in approved_page.data["results"]))
+        self.assertEqual(users_page.data["count"], 13)
+        self.assertEqual(len(users_page.data["results"]), 10)
+        self.assertEqual(inactive_page.data["count"], 7)
+        self.assertTrue(all(not row["is_active"] for row in inactive_page.data["results"]))
+
+    def test_admin_summary_reports_accurate_totals(self):
+        approved = Post.objects.create(
+            title="Approved book",
+            owner=self.seller,
+            image="",
+            description="Live",
+            category=self.post.category,
+            price="10.00",
+            is_approved=True,
+        )
+        self.client.force_authenticate(self.staff)
+
+        response = self.client.get("/api/v1/adminpanel/summary/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data["posts"],
+            {"total": 2, "approved": 1, "pending": 1},
+        )
+        self.assertEqual(
+            response.data["users"],
+            {"total": 1, "active": 0, "inactive": 1, "with_listings": 1},
+        )
+        self.assertEqual(response.data["categories"], 1)
+        self.assertTrue(Post.objects.filter(pk=approved.pk).exists())

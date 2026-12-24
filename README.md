@@ -88,5 +88,24 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 | `GET/PATCH/DELETE` | `/api/v1/adminpanel/manage/users/{id}/` | Inspect, activate/deactivate, or delete a user (delete: superuser) |
 | `GET/POST` | `/api/v1/posts/cats/` | List or create categories |
 | `GET/PATCH/DELETE` | `/api/v1/posts/cats/{id}/` | Rename or delete a category |
+| `GET` | `/api/v1/adminpanel/summary/` | Accurate listing/account/category totals for the dashboard |
 
-The dashboard totals and category breakdown are computed in the frontend from these lists.
+## Pagination
+
+List endpoints that can grow over time return DRF page-number pagination objects
+(`count`, `next`, `previous`, `results`) instead of plain arrays:
+
+- `GET /api/v1/posts/feed/`
+- `GET /api/v1/posts/manage/`
+- `GET /api/v1/adminpanel/manage/posts/` (also supports `?is_approved=true|false`)
+- `GET /api/v1/adminpanel/manage/users/` (also supports `?is_active=true|false`)
+- `GET /api/v1/user/manage/`
+
+The default page size is **10**. Clients can choose a page with `?page=2` and a page size with
+`?page_size=25`, capped at **100** per page (`Bazaro.pagination.BazaroPagination`). Follow the
+absolute `next` URL to load subsequent pages. The small category catalog
+(`/api/v1/posts/cats/`) and the dashboard summary (`/api/v1/adminpanel/summary/`) remain
+unpaginated.
+
+Both front ends load the first page and offer a "Load more" control rather than requesting every
+row up front.
