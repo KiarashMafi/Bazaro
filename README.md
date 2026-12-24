@@ -19,9 +19,16 @@ front ends that share one API:
 ```powershell
 # from the project root
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env   # then set DJANGO_DEBUG=True and a local secret key
 python manage.py migrate
 python manage.py runserver
 ```
+
+Backend configuration is read from environment variables (`.env` is loaded
+automatically; real environment variables take precedence). See `.env.example`
+for all supported keys. `DJANGO_DEBUG` defaults to `False` and a `DJANGO_SECRET_KEY`
+is required in production; the API refuses to start without one.
 
 The API is served at `http://127.0.0.1:8000/api/v1/`.
 
@@ -90,3 +97,57 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 | `GET/PATCH/DELETE` | `/api/v1/posts/cats/{id}/` | Rename or delete a category |
 
 The dashboard totals and category breakdown are computed in the frontend from these lists.
+
+## Deploying to production
+
+1. Install dependencies with `pip install -r requirements.txt` (add
+   `psycopg[binary]` when using PostgreSQL).
+2. Create a `.env` (or set equivalent environment variables) based on
+   `.env.example`:
+
+   - `DJANGO_DEBUG=False` and a strong, unique `DJANGO_SECRET_KEY`
+     (`python -c "import secrets; print(secrets.token_urlsafe(50))"`).
+   - `DJANGO_ALLOWED_HOSTS` with your real domain(s).
+   - `CORS_ALLOWED_ORIGINS` (and `DJANGO_CSRF_TRUSTED_ORIGINS` if the frontend
+     submits cookie-authenticated requests) with the frontend origin(s).
+   - `DATABASE_URL=postgresql://user:password@host:5432/bazaro` (or individual
+     `DB_*` variables). SQLite is the default for local development and small
+     single-process deployments only; it is not recommended in production
+     because it cannot serve concurrent writers reliably.
+   - `MEDIA_ROOT` pointing to a persistent, backed-up volume (or use an S3 /
+     object-storage backend via `STORAGES` for uploaded listings).
+3. Collect static assets (served by WhiteNoise when installed):
+
+   ```bash
+   python manage.py migrate --noinput
+   python manage.py collectstatic --noinput
+   ```
+
+4. Run the frontend build (`cd frontend && npm run build`) and serve
+   `frontend/dist/` through your web server, or deploy it to a separate static
+   host and add its origin to `CORS_ALLOWED_ORIGINS`.
+5. Start the ASGI/WSGI server behind HTTPS (gunicorn example):
+
+   ```bash
+   gunicorn Bazaro.wsgi:application --bind 127.0.0.1:8000 --workers 3
+   ```
+
+   With `DJANGO_DEBUG=False`, Django enables HTTPS redirects, secure cookies,
+   HSTS, and `SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')`.
+   Terminate TLS in nginx (or your load balancer) and forward
+   `X-Forwarded-Proto: https`. If you serve directly over TLS without a proxy,
+   set `SECURE_SSL_REDIRECT=False`.
+6. Serve uploaded media from `MEDIA_ROOT` at `/media/` with nginx, for example:
+
+   ```nginx
+   location /static/ { alias /srv/bazaro/staticfiles/; }
+   location /media/  { alias /srv/bazaro/media/; }
+   location / {
+       proxy_pass http://127.0.0.1:8000;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-Proto $scheme;
+   }
+   ```
+
+   Do not use `manage.py runserver` in production, and do not use Django's
+   debug media view (`if settings.DEBUG:` in `Bazaro/urls.py`) in production.
