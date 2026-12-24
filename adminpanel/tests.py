@@ -1,8 +1,14 @@
+import os
+from io import BytesIO
+
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from posts.models import Category, Post
+from posts.uploads import MAX_IMAGE_BYTES
 
 
 ADMIN_POSTS_URL = "/api/v1/adminpanel/manage/posts/"
@@ -106,3 +112,36 @@ class AdminPanelApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Post.objects.filter(pk=self.post.pk).exists())
+
+    def test_admin_post_creation_rejects_invalid_and_oversized_images(self):
+        superuser = User.objects.create_superuser(
+            username="root", email="root@example.com", password="pw"
+        )
+        self.client.force_authenticate(superuser)
+        base = {
+            "title": "Invalid upload",
+            "owner": self.seller.pk,
+            "description": "Should fail",
+            "category": self.post.category_id,
+            "price": "10.00",
+        }
+
+        invalid = SimpleUploadedFile("bad.png", b"not-an-image", "image/png")
+        response = self.client.post(
+            ADMIN_POSTS_URL, {**base, "image": invalid}, format="multipart"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("image", response.data)
+
+        buffer = BytesIO()
+        Image.frombytes(
+            "RGB", (1400, 1400), os.urandom(1400 * 1400 * 3)
+        ).save(buffer, format="PNG")
+        self.assertGreater(buffer.tell(), MAX_IMAGE_BYTES)
+        oversized = SimpleUploadedFile("big.png", buffer.getvalue(), "image/png")
+        response = self.client.post(
+            ADMIN_POSTS_URL, {**base, "image": oversized}, format="multipart"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("image", response.data)
+        self.assertIn("too large", str(response.data["image"]).lower())

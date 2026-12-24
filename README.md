@@ -90,3 +90,24 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 | `GET/PATCH/DELETE` | `/api/v1/posts/cats/{id}/` | Rename or delete a category |
 
 The dashboard totals and category breakdown are computed in the frontend from these lists.
+
+## Listing images and storage
+
+Listing images are uploaded to `MEDIA_ROOT` under `posts/media/` (set `MEDIA_ROOT`
+to a persistent, backed-up volume in production, or configure an S3/object
+storage backend in `STORAGES`). Uploads are validated on both the seller and
+admin endpoints:
+
+- Maximum file size: **5 MB**
+- Allowed formats: **JPEG, PNG, WEBP, GIF** (verified with Pillow)
+- Maximum dimensions: **5000 × 5000 px**
+
+Invalid or oversized uploads return `400`. Deleting a listing — directly or
+through a user/category cascade — deletes its image file via a `post_delete`
+signal, and replacing an image removes the previous file. To clean up files
+left behind before these controls existed, run:
+
+```powershell
+python manage.py cleanup_orphan_media --dry-run   # preview
+python manage.py cleanup_orphan_media             # delete orphans
+```
