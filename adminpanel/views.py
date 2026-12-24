@@ -5,6 +5,7 @@ from rest_framework import viewsets, permissions, status
 from .permissions import IsSuperUser
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+from accounts.tokens import revoke_user_tokens
 
 class UserPanelViewSet(viewsets.ModelViewSet):
 
@@ -41,6 +42,7 @@ class UserPanelViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, pk):
         user = get_object_or_404(User, id=pk, is_staff=False)
+        revoke_user_tokens(user)
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
