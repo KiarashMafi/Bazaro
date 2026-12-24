@@ -16,6 +16,7 @@ import {
   getAccessToken,
   getErrorMessage,
   hasSession,
+  logout,
   saveSession,
   setUnauthorizedHandler,
 } from './api.js';
@@ -182,8 +183,8 @@ export default function App() {
     }
   }, []);
 
-  const handleLogout = useCallback(() => {
-    clearSession();
+  const handleLogout = useCallback(async () => {
+    await logout();
     setMe(null);
     setData(EMPTY_DATA);
     setPage('overview');

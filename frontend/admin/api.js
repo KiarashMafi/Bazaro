@@ -50,6 +50,26 @@ export function clearSession() {
   localStorage.removeItem(REFRESH_KEY);
 }
 
+/** Revoke the server-side JWT session before discarding local tokens. */
+export async function logout() {
+  const refresh = refreshToken;
+  const access = accessToken;
+  clearSession();
+  if (!refresh) return;
+  try {
+    await fetch(`${API}/user/auth/logout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(access ? { Authorization: `Bearer ${access}` } : {}),
+      },
+      body: JSON.stringify({ refresh }),
+    });
+  } catch {
+    // Local session is already cleared; network failure must not block logout.
+  }
+}
+
 async function refreshAccess() {
   if (!refreshToken) return false;
   try {
@@ -111,7 +131,7 @@ export async function api(path, options = {}, retry = true) {
     throw new ApiError(response.status, data);
   }
 
-  if (response.status === 204) return null;
+  if (response.status === 204 || response.status === 205) return null;
   return response.json();
 }
 

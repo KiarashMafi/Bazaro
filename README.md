@@ -81,7 +81,10 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/v1/user/manage/{id}/` | Signed-in user's own profile |
+| `GET/PATCH/DELETE` | `/api/v1/user/manage/{id}/` | Signed-in user's own profile (changing the password revokes all sessions) |
+| `POST` | `/api/v1/user/auth/login` | Obtain access + refresh tokens (access: 15 min, refresh: 1 day) |
+| `POST` | `/api/v1/user/auth/refresh` | Rotate refresh token (previous refresh is blacklisted) |
+| `POST` | `/api/v1/user/auth/logout` | Blacklist the submitted refresh token and revoke all tokens for the signed-in user (`{"refresh": "..."}`) |
 | `GET/POST` | `/api/v1/adminpanel/manage/posts/` | List or create listings |
 | `GET/PATCH/DELETE` | `/api/v1/adminpanel/manage/posts/{id}/` | Inspect, moderate, or delete a listing |
 | `GET/POST` | `/api/v1/adminpanel/manage/users/` | List or create seller accounts (create: superuser) |
@@ -90,3 +93,11 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 | `GET/PATCH/DELETE` | `/api/v1/posts/cats/{id}/` | Rename or delete a category |
 
 The dashboard totals and category breakdown are computed in the frontend from these lists.
+
+### Token lifetimes and revocation
+
+Access tokens expire after **15 minutes**, refresh tokens after **1 day**. Refresh
+token rotation and blacklisting are enabled (`rest_framework_simplejwt.token_blacklist`),
+and both frontends call `POST /api/v1/user/auth/logout` before discarding local
+tokens. Every issued access token is tracked, so logout and password changes
+revoke all outstanding tokens for that user immediately.

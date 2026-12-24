@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
+from .tokens import revoke_user_tokens
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -18,4 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
         password = validated_data.pop("password", None)
         if password:
             instance.set_password(password)
-        return super().update(instance, validated_data)
+        updated = super().update(instance, validated_data)
+        if password:
+            revoke_user_tokens(updated)
+        return updated
