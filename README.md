@@ -90,6 +90,19 @@ All admin endpoints require a JWT access token for a staff/superuser account.
 | `GET/PATCH/DELETE` | `/api/v1/posts/cats/{id}/` | Rename or delete a category |
 | `GET` | `/api/v1/adminpanel/summary/` | Accurate listing/account/category totals for the dashboard |
 
+## Authentication and sessions
+
+JWTs are issued by `POST /api/v1/user/auth/login` and refreshed by
+`POST /api/v1/user/auth/refresh`. Access tokens are valid for **30 minutes** and refresh
+tokens for **1 day**. Refresh tokens rotate on every refresh: the previous refresh token is
+blacklisted and cannot be replayed.
+
+- `POST /api/v1/user/auth/logout` (authenticated, body `{"refresh": "<token>"}`) blacklists
+  the refresh token and the access token used for the request, so both are rejected
+  immediately. Both front ends call this endpoint on sign-out.
+- Changing the password via `PATCH /api/v1/user/manage/{id}/` invalidates all outstanding
+  access and refresh tokens for that user; sign in again with the new password.
+
 ## Pagination
 
 List endpoints that can grow over time return DRF page-number pagination objects
